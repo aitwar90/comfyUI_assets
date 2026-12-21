@@ -19,6 +19,9 @@ services:
       - ./storage:/app/ComfyUI/input
       - ./output:/app/ComfyUI/output
       - ./custom_nodes:/app/ComfyUI/custom_nodes
+      - /home/aitwarcl/.AI/DaneTreningoweLLM_UNITY:/workspace/train_data
+      - /mnt/Dane:/media/model_drive
+      - /mnt/Dane:/mnt/Dane
     environment:
       - HSA_OVERRIDE_GFX_VERSION=11.0.1
       - PYTORCH_ROCM_ARCH=gfx1101

@@ -1,0 +1,11 @@
+/package/
+/other/
+/重置git本地缓存.bat
+/install.bat
+/.gitignore
+/__pycache__
+/nodes/__pycache__
+/moduel/__pycache__
+/cache/ply_cache.ply
+/.vscode
+cache/ply_cache1.ply

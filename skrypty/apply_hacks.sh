@@ -1,6 +1,5 @@
 #!/bin/bash
 
-# Zatrzymanie skryptu w przypadku błędu
 set -e
 
 echo "=== ROZPOCZYNAM AKTUALIZACJĘ SYSTEMU AUDIO ==="
@@ -36,10 +35,6 @@ new_class = """class MIDIToText:
         return f"{name}{octave}"
 
     def estimate_key(self, note_counts):
-        """
-        Uproszczony algorytm dopasowania profilu tonacji.
-        Zwraca najbardziej prawdopodobną tonację (np. \"A minor\" lub \"C major\").
-        """
         major_profile = [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1]
         minor_profile = [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0]
         note_names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
@@ -61,7 +56,6 @@ new_class = """class MIDIToText:
         return best_fit_key
 
     def get_register_description(self, min_note, max_note):
-        """Mapuje numery MIDI na opis fizycznego rejestru instrumentu."""
         desc = []
         if min_note < 48:
             desc.append("deep heavy bass notes")
@@ -137,14 +131,14 @@ new_class = """class MIDIToText:
                 current_chord.append(note)
             else:
                 current_chord = list(sorted(set(current_chord)))
-                chord_str = f"[{' + '.join(current_chord)}]" if len(current_chord) > 1 else current_chord[0]
+                chord_str = f"chord combining {', '.join(current_chord)}" if len(current_chord) > 1 else f"note {current_chord[0]}"
                 if chord_str not in unique_chords:
                     unique_chords.append(chord_str)
                 current_chord = [note]
                 last_tick = tick
         
         current_chord = list(sorted(set(current_chord)))
-        chord_str = f"[{" + ".join(current_chord)}]" if len(current_chord) > 1 else current_chord[0]
+        chord_str = f"chord combining {', '.join(current_chord)}" if len(current_chord) > 1 else f"note {current_chord[0]}"
         if chord_str not in unique_chords:
             unique_chords.append(chord_str)
 
@@ -152,51 +146,60 @@ new_class = """class MIDIToText:
 
         output_text = (
             f"MIDI Song Data:\\n"
-            f"- Base Tempo: {bpm} BPM\\n"
+            f"- BPM: {bpm} BPM\\n"
             f"- Harmonic Key Profile: Written in the scale of {detected_key}\\n"
             f"- Sonic Range & Register: Spans from {register_desc}\\n"
             f"- Rhythmic Movement & Density: Characterized by a {rhythm_desc}\\n"
-            f"- Primary Harmonic Structures: Features core harmonic shapes like {{{featured_harmonies}}}"
+            f"- Primary Harmonic Structures: Features core harmonic shapes like {featured_harmonies}"
         )
         return (output_text,)"""
 
-# Bezpieczna podmiana całej starej klasy na nową za pomocą regex
-modified_code = re.sub(r"class MIDIToText:[\s\S]*?return\s*\(\s*output_text\s*,\s*\)", new_class, code)
+modified_code = re.sub(r"class MIDIToText:[\s\S]*?return \(output_text,\)", new_class, code)
 
 with open(path, "w") as f:
     f.write(modified_code)
 
-print(" -> Sukces: Parser MIDI został zaktualizowany o teorię muzyki!")
+print(" -> Sukces: Klasa MIDIToText została zmodyfikowana!")
 '
 
-# 2. Hack promptu systemowego Qwena
-echo "Krok 2/2: Podmieniam prompt systemowy w comfy_extras..."
+# 2. Precyzyjny hack system promptu dla LTX2
+echo "Krok 2/2: Podmieniam prompt systemowy LTX2..."
 docker compose exec comfyui-3d-artistic python3 -c '
-import re
-
 path = "/app/ComfyUI/comfy_extras/nodes_textgen.py"
 
 with open(path, "r") as f:
     code = f.read()
 
-new_prompt = """LTX2_T2V_SYSTEM_PROMPT = \"\"\"You are an expert Musicologist and Audio Synthesis Prompt Engineer. Your sole purpose is to translate the user input and the technical "MIDI Song Data" analysis into a single, cohesive, highly descriptive conditioning paragraph optimized for Stable Audio 3.
+# Szukamy punktu startowego i końcowego wokół LTX2_T2V_SYSTEM_PROMPT, 
+# odcinając go sztywno przed LTX2_I2V_SYSTEM_PROMPT
+start_marker = "LTX2_T2V_SYSTEM_PROMPT = \"\"\""
+end_marker = "LTX2_I2V_SYSTEM_PROMPT = \"\"\""
+
+if start_marker in code and end_marker in code:
+    parts_split = code.split(end_marker)
+    # Pierwsza część zawiera T2V prompt do podmiany
+    
+    clean_prompt = """LTX2_T2V_SYSTEM_PROMPT = \"\"\"You are an expert Musicologist and Audio Synthesis Prompt Engineer. Your sole purpose is to translate the user input and the technical "MIDI Song Data" analysis into a single, cohesive, highly descriptive conditioning paragraph optimized for Stable Audio 3.
 
 #### CRITICAL INSTRUCTIONS:
-- Do NOT output raw technical lists or bullet points. You must blend all data into a natural, continuous prose.
-- Integrate the "Harmonic Key Profile" (e.g., A minor) directly to define the emotional scale and tonal center.
+- Do NOT output raw technical lists, bullet points, or special characters. You must blend all data into a natural, continuous prose.
+- Integrate the "Harmonic Key Profile" directly to define the emotional scale. If there is a contradiction (e.g., MIDI says C major but user wants A minor), strictly prioritize the minor scale interpretation or the user preference.
 - Use the "Sonic Range & Register" to describe the density and layout of the instruments (e.g., deep bass resonance vs high-register delicate keys).
 - Translate the "Rhythmic Movement & Density" into clear performance style adjectives (e.g., flowing arpeggios, steady moderate cadence, drifting pads).
-- Seamlessly embed the "Primary Harmonic Structures" (e.g., {[A2 + E3]}, {[F3 + C4]}) into your text to instruct the diffusion model on the core chord progressions and intervals to prioritize. Keep these specific chord brackets intact inside the text.
+- Seamlessly embed the "Primary Harmonic Structures" into your text to instruct the diffusion model on the core chord progressions. Describe them strictly using natural language (e.g., "a chord progression combining A3, C4, and E4"). Absolutely do NOT use brackets, curly braces, or plus signs like "[", "]", "{", "}", "+".
 - Maintain the exact genre, style, mood, and instrumentation requested by the user.
-- Output a single, dense, continuous paragraph in English. Avoid any meta-commentary, introductory remarks, headings, markdown, or structural summaries. Start directly with the musical description.\"\"\""""
+- Output a single, dense, continuous paragraph in English. Avoid any meta-commentary, introductory remarks, headings, markdown, or structural summaries. Start directly with the musical description.\"\"\"
 
-modified_code = re.sub(r"LTX2_T2V_SYSTEM_PROMPT = \"\"\"[\s\S]*?\"\"\"", new_prompt, code)
-
-with open(path, "w") as f:
-    f.write(modified_code)
-
-print(" -> Sukces: Prompt systemowy zaktualizowany!")
+"""
+    # Rekonstrukcja kodu: nowy T2V prompt + reszta oryginalnego pliku zaczynająca się od I2V promptu
+    new_code = clean_prompt + end_marker + parts_split[1]
+    
+    with open(path, "w") as f:
+        f.write(new_code)
+    print(" -> Sukces: Prompt T2V zaktualizowany bez naruszania I2V!")
+else:
+    print(" -> BŁĄD: Nie znaleziono markerów promptów w pliku!")
 '
 
 echo "=== WSZYSTKIE AKTUALIZACJE ZAKOŃCZONE POMYŚLNIE ==="
-echo "Zrestartuj teraz kontener ComfyUI, aby wczytać nowe węzły."
+echo "Zrestartuj teraz kontener ComfyUI, aby wczytać zmiany."
