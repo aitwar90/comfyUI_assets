@@ -1,0 +1,212 @@
+{
+  "id": "adc61970-0e64-4f97-b919-6d1ed69506b7",
+  "revision": 0,
+  "last_node_id": 16,
+  "last_link_id": 24,
+  "nodes": [
+    {
+      "id": 3,
+      "type": "CLIPLoader",
+      "title": "Qwen3-VL 8B · INT8 ConvRot",
+      "pos": [430, 15],
+      "size": [410, 120],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "CLIP", "type": "CLIP", "links": [3], "slot_index": 0}
+      ],
+      "properties": {"Node name for S&R": "CLIPLoader"},
+      "widgets_values": ["qwen3vl_8b_int8_convrot.safetensors", "qwen_image", "default"]
+    },
+    {
+      "id": 4,
+      "type": "VAELoader",
+      "title": "Qwen Image 2.1 VAE · BF16",
+      "pos": [430, 210],
+      "size": [410, 60],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "VAE", "type": "VAE", "links": [23], "slot_index": 0}
+      ],
+      "properties": {"Node name for S&R": "VAELoader"},
+      "widgets_values": ["qwen_image_2.1_vae_bf16.safetensors"]
+    },
+    {
+      "id": 5,
+      "type": "TextEncodeQwenImage21",
+      "title": "Qwen Image 2.1 · Prompt",
+      "pos": [930, 330],
+      "size": [450, 285],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {"name": "clip", "type": "CLIP", "link": 3},
+        {"name": "images.image_1", "type": "IMAGE", "link": null},
+        {"name": "images.image_2", "type": "IMAGE", "link": null},
+        {"name": "vae", "type": "VAE", "link": null}
+      ],
+      "outputs": [
+        {"name": "positive", "type": "CONDITIONING", "links": [19], "slot_index": 0},
+        {"name": "negative", "type": "CONDITIONING", "links": [20], "slot_index": 1},
+        {"name": "latent", "type": "LATENT", "links": [], "slot_index": 2}
+      ],
+      "properties": {"Node name for S&R": "TextEncodeQwenImage21"},
+      "widgets_values": [
+        "A photorealistic full-body studio portrait, front view, of one adult woman aged 32 with shoulder-length wavy brown hair and a relaxed expression. She is sitting directly on a warm wooden floor. She sits cross-legged on the floor with both ankles tucked in, torso upright. Her hands rest together loosely in her lap, away from her knees. She is fully dressed in an oatmeal knit sweater, loose blue jeans, and plain white socks.\nDirect gaze, natural skin texture, soft daylight from a side window, plain muted gray studio wall. Centered composition with a margin of floor around both feet. Both feet and the top of her head are in the frame.",
+        "",
+        1024
+      ]
+    },
+    {
+      "id": 9,
+      "type": "EmptyLatentImage",
+      "title": "Target canvas · Single image",
+      "pos": [1250, 840],
+      "size": [260, 115],
+      "flags": {},
+      "order": 8,
+      "mode": 0,
+      "inputs": [
+        {"name": "width", "type": "INT", "link": null, "widget": {"name": "width"}},
+        {"name": "height", "type": "INT", "link": null, "widget": {"name": "height"}}
+      ],
+      "outputs": [
+        {"name": "LATENT", "type": "LATENT", "links": [21], "slot_index": 0}
+      ],
+      "properties": {"Node name for S&R": "EmptyLatentImage"},
+      "widgets_values": [1024, 1024, 1]
+    },
+    {
+      "id": 10,
+      "type": "UnetLoaderGGUF",
+      "title": "Omni v0.2 · Q6_K GGUF",
+      "pos": [0, -325],
+      "size": [405, 93],
+      "flags": {},
+      "order": 9,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "links": [14], "slot_index": 0}
+      ],
+      "properties": {"Node name for S&R": "UnetLoaderGGUF"},
+      "widgets_values": ["qwen-image-2.1-omni-v0.2-Q6_K.gguf"]
+    },
+    {
+      "id": 12,
+      "type": "QwenImage21Cache",
+      "title": "Qwen Image 2.1 KV Cache",
+      "pos": [1010, -325],
+      "size": [256, 110],
+      "flags": {},
+      "order": 11,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 14}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "links": [15], "slot_index": 0}
+      ],
+      "properties": {"Node name for S&R": "QwenImage21Cache"},
+      "widgets_values": ["auto", "default"]
+    },
+    {
+      "id": 13,
+      "type": "ModelSamplingFlux",
+      "title": "FlowMatch shift",
+      "pos": [1360, -100],
+      "size": [325, 165],
+      "flags": {},
+      "order": 12,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 15},
+        {"name": "width", "type": "INT", "link": null, "widget": {"name": "width"}},
+        {"name": "height", "type": "INT", "link": null, "widget": {"name": "height"}}
+      ],
+      "outputs": [
+        {"name": "MODEL", "type": "MODEL", "links": [18], "slot_index": 0}
+      ],
+      "properties": {"Node name for S&R": "ModelSamplingFlux"},
+      "widgets_values": [0.6935483870967742, 0.5, 1024, 1024]
+    },
+    {
+      "id": 14,
+      "type": "KSampler",
+      "title": "ER SDE · 35 steps · CFG 5",
+      "pos": [1750, 355],
+      "size": [302, 272],
+      "flags": {},
+      "order": 13,
+      "mode": 0,
+      "inputs": [
+        {"name": "model", "type": "MODEL", "link": 18},
+        {"name": "positive", "type": "CONDITIONING", "link": 19},
+        {"name": "negative", "type": "CONDITIONING", "link": 20},
+        {"name": "latent_image", "type": "LATENT", "link": 21}
+      ],
+      "outputs": [
+        {"name": "LATENT", "type": "LATENT", "links": [22], "slot_index": 0}
+      ],
+      "properties": {"Node name for S&R": "KSampler"},
+      "widgets_values": [20261121, "fixed", 35, 5.0, "er_sde", "simple", 1.0]
+    },
+    {
+      "id": 15,
+      "type": "VAEDecode",
+      "title": "Decode image",
+      "pos": [2130, 355],
+      "size": [210, 65],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {"name": "samples", "type": "LATENT", "link": 22},
+        {"name": "vae", "type": "VAE", "link": 23}
+      ],
+      "outputs": [
+        {"name": "IMAGE", "type": "IMAGE", "links": [24], "slot_index": 0}
+      ],
+      "properties": {"Node name for S&R": "VAEDecode"},
+      "widgets_values": []
+    },
+    {
+      "id": 16,
+      "type": "SaveImage",
+      "title": "T2I · PNG",
+      "pos": [2420, 355],
+      "size": [340, 345],
+      "flags": {},
+      "order": 15,
+      "mode": 0,
+      "inputs": [
+        {"name": "images", "type": "IMAGE", "link": 24}
+      ],
+      "outputs": [],
+      "properties": {"Node name for S&R": "SaveImage"},
+      "widgets_values": ["omni-v0.2-Q6_K-35step-t2i"]
+    }
+  ],
+  "links": [
+    [3, 3, 0, 5, 0, "CLIP"],
+    [14, 10, 0, 12, 0, "MODEL"],
+    [15, 12, 0, 13, 0, "MODEL"],
+    [18, 13, 0, 14, 0, "MODEL"],
+    [19, 5, 0, 14, 1, "CONDITIONING"],
+    [20, 5, 1, 14, 2, "CONDITIONING"],
+    [21, 9, 0, 14, 3, "LATENT"],
+    [22, 14, 0, 15, 0, "LATENT"],
+    [23, 4, 0, 15, 1, "VAE"],
+    [24, 15, 0, 16, 0, "IMAGE"]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {"ds": {"scale": 0.65, "offset": [100, 550]}},
+  "version": 0.4
+}
